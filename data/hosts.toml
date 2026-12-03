@@ -34,8 +34,16 @@ exclude = []
 max_depth = 2
 fetch_pdfs = false
 
-# hdb.gov.sg refuses automated clients (HTTP 403 on robots.txt, 2026-12-04), so
-# discover and fetch stop for it. Save pages from a browser and record them with
-# `uv run corpus.py register hdb URL FILE`.
+# www.hdb.gov.sg answers scripted requests with HTTP 403, robots.txt included
+# (observed 2026-12-04), though the file is reported to exist and to advertise
+# a sitemap when read from a browser. Until its robots.txt and terms of use are
+# read by hand, treat the host as manual:
+#   1. Save https://www.hdb.gov.sg/sitemap.xml from a browser.
+#   2. uv run corpus.py discover hdb --sitemap-file <saved file>
+#   3. Set `include` below from the paths that command prints, and rerun it.
+#   4. Save each listed page from a browser; `register hdb URL FILE` records it.
+# Other HDB hosts (for example homes.hdb.gov.sg) need their own sections.
 [hdb]
 host = "www.hdb.gov.sg"
+include = []
+exclude = []

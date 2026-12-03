@@ -74,10 +74,13 @@ anything. Access notes observed on 2026-12-04:
 | cpf.gov.sg | Present. Disallows member and login paths only. | Sitemap at `/sitemap.xml`. |
 | mas.gov.sg | Present. `Crawl-delay: 2`. | Sitemap at `/sitemap.xml`. |
 | iras.gov.sg | None found (the path returns a not-found page). | Terms of use govern. |
-| hdb.gov.sg | Not retrievable. Scripted requests receive HTTP 403. | The site blocks automated clients. Do not work around the block. |
+| hdb.gov.sg | Not served to scripts: HTTP 403. Reported to exist, with a sitemap, when read from a browser. | Read it by hand. The 403 applies to pages too, so see below. |
 
-For HDB, save the chosen pages by hand from a browser. It is the largest share
-of the corpus, so pick its pages carefully and keep the count manageable.
+HDB turns away scripted clients at the network edge whatever its robots.txt
+says, so `corpus.py` cannot fetch from it. Save its sitemap from a browser and
+list the pages with `discover hdb --sitemap-file`, then save the chosen pages
+by hand and `register` each one. Do not disguise the script as a browser to get
+past the block.
 
 ### 2. Set the scope per host
 
@@ -93,6 +96,7 @@ uv run corpus.py discover cpf            # sitemaps and seeds into data/sources.
 uv run corpus.py fetch cpf --limit 20    # download pending rows, follow in-scope links
 uv run corpus.py fetch cpf --refresh     # re-download and report pages that changed
 uv run corpus.py register hdb URL FILE   # record a page saved by hand from a browser
+uv run corpus.py discover hdb --sitemap-file FILE   # list pages from a sitemap saved by hand
 ```
 
 `discover` reads the sitemaps declared in robots.txt and prints the paths it

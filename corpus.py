@@ -13,6 +13,7 @@ without redistributing the pages.
     uv run corpus.py fetch cpf --limit 20    # download pending rows, follow in-scope links
     uv run corpus.py fetch cpf --refresh     # re-download and report pages that changed
     uv run corpus.py register hdb URL FILE   # record a page saved by hand from a browser
+    uv run corpus.py discover hdb --sitemap-file hdb-sitemap.xml   # sitemap saved by hand
 
 Scope per host is set in data/hosts.toml. httpx is the only dependency; it
 brings its own certificate bundle, which the system Python on macOS may lack.
@@ -50,7 +51,7 @@ MAX_CONSECUTIVE_FAILURES = 5
 class Site:
     """One host's scope rules, robots.txt policy and request pacing."""
 
-    def __init__(self, agency: str, config: dict):
+    def __init__(self, agency: str, config: dict, offline: bool = False):
         if agency not in config:
             sys.exit(f"No [{agency}] section in data/hosts.toml")
         self.agency = agency
@@ -64,6 +65,8 @@ class Site:
         self.client = httpx.Client(headers={"User-Agent": self.user_agent},
                                    follow_redirects=True, timeout=30)
         self.robots = urllib.robotparser.RobotFileParser()
+        if offline:
+            return
         status, _, _, body = self.get(f"https://{self.host}/robots.txt", check_robots=False)
         if status == 0:
             sys.exit(f"Could not read robots.txt for {self.host}; not proceeding without it.")
@@ -170,33 +173,47 @@ def sitemap_urls(site: Site, sitemap_url: str, seen: set[str]) -> list[str]:
     except ET.ParseError:
         print(f"  sitemap {sitemap_url}: not XML (an error or maintenance page?)")
         return []
-    locations = [el.text.strip() for el in root.iter() if el.tag.endswith("}loc") and el.text]
-    if not locations:
+    found = [el.text.strip() for el in root.iter() if el.tag.endswith("}loc") and el.text]
+    if not found:
         print(f"  sitemap {sitemap_url}: no URLs listed (an error or maintenance page?)")
     if root.tag.endswith("sitemapindex"):
-        return [u for child in locations for u in sitemap_urls(site, child, seen)]
-    return locations
+        return [u for child in found for u in sitemap_urls(site, child, seen)]
+    return found
 
 
 def stop_if_blocked(site: Site) -> None:
     if site.blocked():
-        sys.exit(f"{site.host} refuses automated clients (robots.txt). "
-                 "Save pages from a browser and use: uv run corpus.py register "
-                 f"{site.agency} URL FILE")
+        sys.exit(f"{site.host} did not serve robots.txt to this client or disallows it. "
+                 "Read its robots.txt in a browser. A sitemap saved by hand can be listed with "
+                 f"`discover {site.agency} --sitemap-file FILE`; pages saved by hand are "
+                 f"recorded with `register {site.agency} URL FILE`.")
 
 
-def discover(site: Site) -> None:
-    stop_if_blocked(site)
+def locations(xml_bytes: bytes) -> list[str]:
+    root = ET.fromstring(xml_bytes)
+    return [el.text.strip() for el in root.iter() if el.tag.endswith("}loc") and el.text]
+
+
+def discover(site: Site, sitemap_file: Path | None = None) -> None:
+    """Add in-scope URLs from sitemaps and seeds.
+
+    A sitemap saved by hand from a browser serves hosts that publish one but
+    refuse scripted requests; nothing is requested from the host in that case.
+    """
     rows = load_rows()
     added, rejected = Counter(), Counter()
-    declared = site.robots.site_maps() or [f"https://{site.host}/sitemap.xml"]
-    seen: set[str] = set()
-    for sitemap in declared:
-        for url in map(normalise, sitemap_urls(site, sitemap, seen)):
-            if site.in_scope(url):
-                added["xml_sitemap"] += add_row(rows, url, site.agency, "xml_sitemap", 0)
-            else:
-                rejected["/".join(urlsplit(url).path.split("/")[:3])] += 1
+    if sitemap_file:
+        found = locations(sitemap_file.read_bytes())
+    else:
+        stop_if_blocked(site)
+        declared = site.robots.site_maps() or [f"https://{site.host}/sitemap.xml"]
+        seen: set[str] = set()
+        found = [u for sitemap in declared for u in sitemap_urls(site, sitemap, seen)]
+    for url in map(normalise, found):
+        if site.in_scope(url):
+            added["xml_sitemap"] += add_row(rows, url, site.agency, "xml_sitemap", 0)
+        else:
+            rejected["/".join(urlsplit(url).path.split("/")[:3])] += 1
     for seed in site.cfg.get("seeds", []):
         added["seed"] += add_row(rows, normalise(f"https://{site.host}{seed}"), site.agency, "seed", 0)
     save_rows(rows)
@@ -288,7 +305,10 @@ def register(agency: str, url: str, file: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("discover").add_argument("agency")
+    discover_parser = commands.add_parser("discover")
+    discover_parser.add_argument("agency")
+    discover_parser.add_argument("--sitemap-file", type=Path,
+                                 help="read a sitemap saved from a browser instead of requesting one")
     fetch_parser = commands.add_parser("fetch")
     fetch_parser.add_argument("agency")
     fetch_parser.add_argument("--limit", type=int, default=25, help="requests this run")
@@ -303,11 +323,10 @@ def main() -> None:
         register(args.agency, args.url, args.file)
         return
     config = tomllib.loads((ROOT / "data" / "hosts.toml").read_text(encoding="utf-8"))
-    site = Site(args.agency, config)
     if args.command == "discover":
-        discover(site)
+        discover(Site(args.agency, config, offline=bool(args.sitemap_file)), args.sitemap_file)
     else:
-        fetch(site, args.limit, args.refresh)
+        fetch(Site(args.agency, config), args.limit, args.refresh)
 
 
 if __name__ == "__main__":
