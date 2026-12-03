@@ -74,10 +74,10 @@ anything. Access notes observed on 2026-12-04:
 | cpf.gov.sg | Present. Disallows member and login paths only. | Sitemap at `/sitemap.xml`. |
 | mas.gov.sg | Present. `Crawl-delay: 2`. | Sitemap at `/sitemap.xml`. |
 | iras.gov.sg | None found (the path returns a not-found page). | Terms of use govern. |
-| hdb.gov.sg | Not served to scripts: HTTP 403. Reported to exist, with a sitemap, when read from a browser. | Read it by hand. The 403 applies to pages too, so see below. |
+| hdb.gov.sg | Read in a browser: allows `/` for all user agents, disallows about 120 transaction and e-service paths, and declares a sitemap at `/sitemap.xml`. | Scripted requests still receive HTTP 403 from the CDN, robots.txt included. See below. |
 
-HDB turns away scripted clients at the network edge whatever its robots.txt
-says, so `corpus.py` cannot fetch from it. Save its sitemap from a browser and
+HDB's robots.txt permits crawling its informational pages, but its CDN turns
+away scripted clients regardless, so `corpus.py` cannot fetch from it. Save its sitemap from a browser and
 list the pages with `discover hdb --sitemap-file`, then save the chosen pages
 by hand and `register` each one. Do not disguise the script as a browser to get
 past the block.

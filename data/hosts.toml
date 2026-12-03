@@ -34,10 +34,10 @@ exclude = []
 max_depth = 2
 fetch_pdfs = false
 
-# www.hdb.gov.sg answers scripted requests with HTTP 403, robots.txt included
-# (observed 2026-12-04), though the file is reported to exist and to advertise
-# a sitemap when read from a browser. Until its robots.txt and terms of use are
-# read by hand, treat the host as manual:
+# www.hdb.gov.sg: robots.txt, read in a browser on 2026-12-04, allows `/` for
+# all user agents, disallows transaction and e-service paths, and declares a
+# sitemap. The CDN still answers scripted requests with HTTP 403, robots.txt
+# included, so this host is handled by hand:
 #   1. Save https://www.hdb.gov.sg/sitemap.xml from a browser.
 #   2. uv run corpus.py discover hdb --sitemap-file <saved file>
 #   3. Set `include` below from the paths that command prints, and rerun it.
