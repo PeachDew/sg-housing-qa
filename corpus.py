@@ -13,7 +13,7 @@ without redistributing the pages.
     uv run corpus.py fetch cpf --limit 20    # download pending rows, follow in-scope links
     uv run corpus.py fetch cpf --refresh     # re-download and report pages that changed
     uv run corpus.py register hdb URL FILE   # record a page saved by hand from a browser
-    uv run corpus.py discover hdb --sitemap-file hdb-sitemap.xml   # sitemap saved by hand
+    uv run corpus.py discover hdb --sitemap-file SITEMAP --robots-file ROBOTS   # both saved by hand
 
 Scope per host is set in data/hosts.toml. httpx is the only dependency; it
 brings its own certificate bundle, which the system Python on macOS may lack.
@@ -51,7 +51,8 @@ MAX_CONSECUTIVE_FAILURES = 5
 class Site:
     """One host's scope rules, robots.txt policy and request pacing."""
 
-    def __init__(self, agency: str, config: dict, offline: bool = False):
+    def __init__(self, agency: str, config: dict, offline: bool = False,
+                 robots_file: Path | None = None):
         if agency not in config:
             sys.exit(f"No [{agency}] section in data/hosts.toml")
         self.agency = agency
@@ -65,6 +66,11 @@ class Site:
         self.client = httpx.Client(headers={"User-Agent": self.user_agent},
                                    follow_redirects=True, timeout=30)
         self.robots = urllib.robotparser.RobotFileParser()
+        self.robots_loaded = False
+        if robots_file:
+            # A copy saved from a browser, for hosts that refuse scripted requests.
+            self.robots.parse(robots_file.read_text(encoding="utf-8").splitlines())
+            self.robots_loaded = True
         if offline:
             return
         status, _, _, body = self.get(f"https://{self.host}/robots.txt", check_robots=False)
@@ -76,6 +82,7 @@ class Site:
             self.robots.disallow_all = True
         elif status == 200:
             self.robots.parse(body.decode("utf-8", "replace").splitlines())
+            self.robots_loaded = True
         else:
             self.robots.allow_all = True
         self.delay = max(config.get("delay_seconds", 3), self.robots.crawl_delay(self.user_agent) or 0)
@@ -84,8 +91,11 @@ class Site:
         return not self.robots.can_fetch(self.user_agent, f"https://{self.host}/")
 
     def in_scope(self, url: str) -> bool:
+        """The owner's robots.txt rules first, then this project's include and exclude."""
         parts = urlsplit(url)
         if parts.netloc != self.host:
+            return False
+        if self.robots_loaded and not self.robots.can_fetch(self.user_agent, url):
             return False
         if any(p.search(parts.path) for p in self.exclude):
             return False
@@ -309,6 +319,8 @@ def main() -> None:
     discover_parser.add_argument("agency")
     discover_parser.add_argument("--sitemap-file", type=Path,
                                  help="read a sitemap saved from a browser instead of requesting one")
+    discover_parser.add_argument("--robots-file", type=Path,
+                                 help="apply a robots.txt saved from a browser")
     fetch_parser = commands.add_parser("fetch")
     fetch_parser.add_argument("agency")
     fetch_parser.add_argument("--limit", type=int, default=25, help="requests this run")
@@ -324,7 +336,10 @@ def main() -> None:
         return
     config = tomllib.loads((ROOT / "data" / "hosts.toml").read_text(encoding="utf-8"))
     if args.command == "discover":
-        discover(Site(args.agency, config, offline=bool(args.sitemap_file)), args.sitemap_file)
+        site = Site(args.agency, config, offline=bool(args.sitemap_file), robots_file=args.robots_file)
+        if args.sitemap_file and not args.robots_file:
+            print("  no --robots-file given: the host's robots.txt rules are not applied")
+        discover(site, args.sitemap_file)
     else:
         fetch(Site(args.agency, config), args.limit, args.refresh)
 

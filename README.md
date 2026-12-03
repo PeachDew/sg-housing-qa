@@ -77,8 +77,9 @@ anything. Access notes observed on 2026-12-04:
 | hdb.gov.sg | Read in a browser: allows `/` for all user agents, disallows about 120 transaction and e-service paths, and declares a sitemap at `/sitemap.xml`. | Scripted requests still receive HTTP 403 from the CDN, robots.txt included. See below. |
 
 HDB's robots.txt permits crawling its informational pages, but its CDN turns
-away scripted clients regardless, so `corpus.py` cannot fetch from it. Save its sitemap from a browser and
-list the pages with `discover hdb --sitemap-file`, then save the chosen pages
+away scripted clients regardless, so `corpus.py` cannot fetch from it. Save its sitemap and robots.txt from a
+browser into `data/raw/hdb/` and list the pages with
+`discover hdb --sitemap-file ... --robots-file ...`, then save the chosen pages
 by hand and `register` each one. Do not disguise the script as a browser to get
 past the block.
 
@@ -96,7 +97,7 @@ uv run corpus.py discover cpf            # sitemaps and seeds into data/sources.
 uv run corpus.py fetch cpf --limit 20    # download pending rows, follow in-scope links
 uv run corpus.py fetch cpf --refresh     # re-download and report pages that changed
 uv run corpus.py register hdb URL FILE   # record a page saved by hand from a browser
-uv run corpus.py discover hdb --sitemap-file FILE   # list pages from a sitemap saved by hand
+uv run corpus.py discover hdb --sitemap-file FILE --robots-file FILE   # both saved by hand
 ```
 
 `discover` reads the sitemaps declared in robots.txt and prints the paths it

@@ -38,8 +38,10 @@ fetch_pdfs = false
 # all user agents, disallows transaction and e-service paths, and declares a
 # sitemap. The CDN still answers scripted requests with HTTP 403, robots.txt
 # included, so this host is handled by hand:
-#   1. Save https://www.hdb.gov.sg/sitemap.xml from a browser.
-#   2. uv run corpus.py discover hdb --sitemap-file <saved file>
+#   1. Save https://www.hdb.gov.sg/sitemap.xml and /robots.txt from a browser
+#      into data/raw/hdb/.
+#   2. uv run corpus.py discover hdb --sitemap-file data/raw/hdb/sitemap.xml
+#        --robots-file data/raw/hdb/robots.txt
 #   3. Set `include` below from the paths that command prints, and rerun it.
 #   4. Save each listed page from a browser; `register hdb URL FILE` records it.
 # Other HDB hosts (for example homes.hdb.gov.sg) need their own sections.
