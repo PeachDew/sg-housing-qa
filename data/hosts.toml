@@ -1,0 +1,41 @@
+# Scope rules per host for corpus.py.
+# include and exclude are regular expressions matched against the URL path.
+# A URL is in scope when it matches an include and no exclude.
+
+# Sent with every request. Set it to something that identifies you and gives
+# the site owner a way to reach you.
+user_agent = "research-corpus-fetcher/0.1"
+
+# Minimum seconds between requests to one host. A longer Crawl-delay in the
+# host's robots.txt takes precedence.
+delay_seconds = 3
+
+[cpf]
+host = "www.cpf.gov.sg"
+seeds = ["/member/home-ownership"]
+include = ["^/member/home-ownership"]
+exclude = ["/login", "/ds/"]
+max_depth = 3
+fetch_pdfs = false
+
+[iras]
+host = "www.iras.gov.sg"
+seeds = ["/taxes/stamp-duty/for-property"]
+include = ["^/taxes/stamp-duty/for-property(/|$)"]
+exclude = []
+max_depth = 3
+fetch_pdfs = false
+
+[mas]
+host = "www.mas.gov.sg"
+seeds = []
+include = []
+exclude = []
+max_depth = 2
+fetch_pdfs = false
+
+# hdb.gov.sg refuses automated clients (HTTP 403 on robots.txt, 2026-12-04), so
+# discover and fetch stop for it. Save pages from a browser and record them with
+# `uv run corpus.py register hdb URL FILE`.
+[hdb]
+host = "www.hdb.gov.sg"

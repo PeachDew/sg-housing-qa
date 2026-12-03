@@ -14,7 +14,7 @@ the date that source was retrieved.
 
 ## Status
 
-Scoping. No code yet.
+Data collection. `corpus.py` builds the source record; nothing else exists yet.
 
 ## Scope
 
@@ -79,45 +79,73 @@ anything. Access notes observed on 2026-12-04:
 For HDB, save the chosen pages by hand from a browser. It is the largest share
 of the corpus, so pick its pages carefully and keep the count manageable.
 
-### 2. Build the source list
+### 2. Set the scope per host
 
-`data/sources.csv`, committed, one row per page:
+`data/hosts.toml` holds, for each agency, the seed pages and the `include` and
+`exclude` path patterns that define a content page. Edit these first. The
+defaults cover CPF home ownership and IRAS stamp duty for property; MAS has no
+seeds yet.
+
+### 3. Discover, then fetch
+
+```
+uv run corpus.py discover cpf            # sitemaps and seeds into data/sources.csv
+uv run corpus.py fetch cpf --limit 20    # download pending rows, follow in-scope links
+uv run corpus.py fetch cpf --refresh     # re-download and report pages that changed
+uv run corpus.py register hdb URL FILE   # record a page saved by hand from a browser
+```
+
+`discover` reads the sitemaps declared in robots.txt and prints the paths it
+left out, so the scope can be widened deliberately. `fetch` follows links only
+to pages that match the scope, up to `max_depth`. It obeys robots.txt, waits
+between requests, backs off when throttled, and stops after repeated failures.
+PDFs are listed but not downloaded unless `fetch_pdfs` is set.
+
+Site behaviour observed on 2026-12-04: the CPF sitemap lists about 3,700 URLs;
+IRAS has no sitemap, so its pages are found by following links from the seed;
+the MAS sitemap returned a maintenance page.
+
+### 4. The record
+
+`data/sources.csv`, committed, one row per URL:
 
 | Column | Meaning |
 |---|---|
-| `url` | Canonical page address |
+| `url` | Page address, without query string or fragment |
 | `agency` | `hdb`, `cpf`, `iras` or `mas` |
-| `topic` | One of the topics in the table above |
+| `discovery` | `xml_sitemap`, `seed`, `internal_link` or `manual` |
+| `depth` | Links followed from a seed to reach it |
 | `method` | `fetched` or `saved-by-hand` |
+| `status` | HTTP status, `skipped-pdf` or `redirected-offsite`; empty while pending |
+| `final_url` | Address after redirects |
+| `content_type` | As reported by the server |
 | `retrieved_at` | Date the copy was taken |
-| `sha256` | Hash of the raw file, to detect later changes |
+| `sha256` | Hash of the raw bytes |
+| `file` | Path of the local copy |
+| `topic` | Filled in by hand |
 
-Choose pages by reading the sites, not by crawling everything. For CPF and MAS
-the sitemaps list every page; filter them by path to the topics above.
+The hash covers raw bytes, which can differ between two fetches of an unchanged
+page. Once text extraction exists, hash the extracted text to detect real
+changes.
 
-### 3. Fetch politely
-
-- One request at a time, at least two seconds apart.
-- A user agent that identifies the project.
-- Cache every response; never request an unchanged page twice.
-- Stop on repeated errors instead of retrying in a loop.
-
-### 4. Store raw and extracted text separately
+### 5. Local copies
 
 ```
 data/
+  hosts.toml           committed
   sources.csv          committed
   raw/<agency>/        original HTML or PDF, untouched, ignored by git
   text/<agency>/       extracted text, ignored by git
 ```
 
 Keep the raw files unmodified. Extraction will be redone many times as
-chunking changes, and each redo should start from the same bytes.
+chunking changes, and each redo should start from the same bytes. Extraction
+is not part of `corpus.py`.
 
-### 5. Record what is missing
+### 6. Record what is missing
 
-Note in `data/sources.csv` or the decisions log any topic with no usable page,
-and any page whose content sits in tables, images or PDFs. These are the cases
+Note in the decisions log any topic with no usable page, and any page whose
+content sits in tables, accordions, images or PDFs. These are the cases
 retrieval will get wrong, and the test set should include them.
 
 ## Build order
