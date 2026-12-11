@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA corpus candidate screen</title>
+<meta name="claude:search" content="A review table of nine candidate document corpora screened for a question answering project. Sort by any column, filter by gate result or by score on each of five ranking criteria, and open a row to read that candidate's licence clauses, size, example questions and risks. A plain data page with a filter bar, a table and expandable detail rows. Companion to docs/data-options.md.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  /* layout: one column, filter bar above a dense table; a row opens its entry in place */
+  --bg: #f6f7f5;
+  --surface: #ffffff;
+  --ink: #1b2422;
+  --muted: #5c6a66;
+  --line: #d6dcd8;
+  --accent: #0b6b62;
+  --accent-soft: #e0f0ed;
+  --pass: #1f7a3d;
+  --pass-soft: #e2f3e6;
+  --fail: #a8322a;
+  --fail-soft: #f8e4e1;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #131917; --surface: #1b2321; --ink: #e6ece9; --muted: #9aa8a3; --line: #323d3a;
+    --accent: #5fc4b7; --accent-soft: #1d3632; --pass: #6fcf8c; --pass-soft: #1c3324;
+    --fail: #f08a80; --fail-soft: #3a211f;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131917; --surface: #1b2321; --ink: #e6ece9; --muted: #9aa8a3; --line: #323d3a;
+  --accent: #5fc4b7; --accent-soft: #1d3632; --pass: #6fcf8c; --pass-soft: #1c3324;
+  --fail: #f08a80; --fail-soft: #3a211f;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); }
+main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-size: 26px; line-height: 1.2; font-weight: 600; margin: 0; text-wrap: balance; }
+h2 { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 70ch; }
+code, .mono { font-family: var(--font-mono); font-size: .9em; }
+a { color: var(--accent); }
+.funnel { display: flex; flex-wrap: wrap; gap: 10px; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; min-width: 150px; flex: 1 1 150px; }
+.stage b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stage span { color: var(--muted); font-size: 13px; }
+.stage.pass { border-left: 4px solid var(--pass); }
+.stage.fail { border-left: 4px solid var(--fail); }
+.stage.short { border-left: 4px solid var(--accent); }
+.filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+.filters label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+select, button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+button { cursor: pointer; }
+select:focus-visible, button:focus-visible, tr.row:focus-visible, th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.count { margin-left: auto; color: var(--muted); font-size: 13px; }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; min-width: 900px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; background: var(--surface); }
+th button { border: 0; background: none; padding: 0; font-weight: 600; color: inherit; font-size: 12px; }
+th button[aria-sort="ascending"]::after { content: " \2191"; }
+th button[aria-sort="descending"]::after { content: " \2193"; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.row { cursor: pointer; }
+tr.row:hover td { background: var(--accent-soft); }
+tr.row td:first-child { font-variant-numeric: tabular-nums; color: var(--muted); }
+.name { font-weight: 600; }
+.src { color: var(--muted); font-size: 12.5px; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.pill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.pill.pass { background: var(--pass-soft); color: var(--pass); }
+.pill.fail { background: var(--fail-soft); color: var(--fail); }
+.score { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.bars { display: inline-flex; gap: 2px; }
+.bars i { width: 7px; height: 12px; border-radius: 1px; background: var(--line); }
+.bars i.on { background: var(--accent); }
+.na { color: var(--muted); }
+tr.detail td { background: var(--bg); padding: 16px 18px 20px; }
+.entry { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px 28px; }
+.entry section { min-width: 0; }
+.entry .wide { grid-column: 1 / -1; }
+.entry p, .entry li { max-width: 75ch; overflow-wrap: anywhere; }
+.entry ul, .entry ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+.entry table { min-width: 0; font-size: 13.5px; background: var(--surface); border: 1px solid var(--line); }
+.entry th, .entry td { padding: 6px 9px; background: var(--surface); }
+.entry th { white-space: normal; width: 13em; font-size: 13px; }
+blockquote { margin: 4px 0 0; padding: 2px 0 2px 10px; border-left: 3px solid var(--line); color: var(--muted); font-size: 13.5px; }
+footer { color: var(--muted); font-size: 13px; max-width: 75ch; }
+@media (max-width: 480px) { h1 { font-size: 22px; } .count { margin-left: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>QA corpus candidate screen</h1>
+    <p class="lede">Nine candidate corpora screened on 2026-12-11 against the six gates in <code>docs/data-research-brief.md</code>. Five passed and three are shortlisted. This page shows the same facts as <code>docs/data-options.md</code>, which is the record. Select a row to open its entry.</p>
+  </header>
+
+  <section aria-label="Screen summary">
+    <h2>Screen</h2>
+    <div class="funnel">
+      <div class="stage"><b>9</b><span>screened</span></div>
+      <div class="stage fail"><b>2</b><span>failed gate 1, licence</span></div>
+      <div class="stage fail"><b>2</b><span>failed gate 3, size</span></div>
+      <div class="stage pass"><b>5</b><span>passed all six gates</span></div>
+      <div class="stage short"><b>3</b><span>shortlisted</span></div>
+    </div>
+  </section>
+
+  <section aria-label="Candidates">
+    <div class="filters">
+      <label for="f-result">Gate result
+        <select id="f-result">
+          <option value="all">All candidates</option>
+          <option value="passed">Passed</option>
+          <option value="failed">Failed, any gate</option>
+          <option value="g1">Failed gate 1, licence</option>
+          <option value="g3">Failed gate 3, size</option>
+        </select>
+      </label>
+      <label for="f-c1">1. Vouch cheaply<select id="f-c1" data-crit="0"></select></label>
+      <label for="f-c2">2. Retrieval needed<select id="f-c2" data-crit="1"></select></label>
+      <label for="f-c3">3. Mirrors a customer<select id="f-c3" data-crit="2"></select></label>
+      <label for="f-c4">4. Enjoyable<select id="f-c4" data-crit="3"></select></label>
+      <label for="f-c5">5. Second project<select id="f-c5" data-crit="4"></select></label>
+      <button type="button" id="reset">Clear filters</button>
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <div class="tablewrap">
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th><button type="button" data-sort="order">Screened</button></th>
+          <th><button type="button" data-sort="name">Candidate</button></th>
+          <th><button type="button" data-sort="result">Gate result</button></th>
+          <th><button type="button" data-sort="rank">Rank</button></th>
+          <th><button type="button" data-sort="words">Words</button></th>
+          <th><button type="button" data-sort="c0">1. Vouch</button></th>
+          <th><button type="button" data-sort="c1">2. Retrieval</button></th>
+          <th><button type="button" data-sort="c2">3. Customer</button></th>
+          <th><button type="button" data-sort="c3">4. Enjoyable</button></th>
+          <th><button type="button" data-sort="c4">5. Project 2</button></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    <p>Scores are low, medium or high on the brief's five ranking criteria. Rank follows the brief's rule: the first criterion, then ties broken by the rest in order. Word counts are <code>wc -w</code> over Markdown source and include markup and code blocks. Failed candidates have no scores. Licence readings are the researcher's inference, not legal advice.</p>
+  </footer>
+</main>
+
+<script>
+const GH = "Not addressed by the licence. GitHub's Acceptable Use Policies define scraping as “extracting information from our Service via an automated process, such as a bot or webcrawler” and do not mention git clone. Reading: cloning is not forbidden by the host's terms.";
+const AP_GRANT = "“each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare Derivative Works of, publicly display, publicly perform, sublicense, and distribute the Work and such Derivative Works in Source or Object form.”";
+const AP_USES = [
+  ["Automated retrieval", GH],
+  ["Storing copies", AP_GRANT + " Reading: permitted."],
+  ["Sending text to a model or embedding API", "Not addressed by name. The same grant, plus “You may reproduce and distribute copies of the Work or Derivative Works thereof in any medium, with or without modifications, and in Source or Object form, provided that You meet the following conditions:” Reading: covered by the reproduce grant."],
+  ["Publishing short excerpts", "The same grant, on conditions including “You must give any other recipients of the Work or Derivative Works a copy of this License; and” Reading: permitted with conditions."]
+];
+const CC_STORE = "“reproduce and Share the Licensed Material, in whole or in part; and” Reading: permitted.";
+const CC_API = "Not addressed by name. “The Licensor authorizes You to exercise the Licensed Rights in all media and formats whether now known or hereafter created, and to make technical modifications necessary to do so.” Reading: a reproduction, not Sharing, which the licence defines as “to provide material to the public by any means or process that requires permission under the Licensed Rights”.";
+
+const DATA = [
+ { order: 1, name: "vLLM documentation", source: "github.com/vllm-project/vllm, docs/", result: "passed", gate: 0, rank: 1, words: 329406,
+   scores: ["medium","high","medium","medium","high"], minutes: "155 to 310",
+   summary: "Passed all six gates.",
+   pitch: "Answer an operator's questions about configuring and running the vLLM inference server from documentation that changes every week, citing the page and section.",
+   licence: "Apache-2.0", licenceUrl: "https://raw.githubusercontent.com/vllm-project/vllm/d37875e23614729a7059089bb6c7f48245ef25fc/LICENSE", uses: AP_USES,
+   obtain: ["Shallow sparse clone of docs/ succeeded 2026-12-11; HEAD d37875e (2026-12-11).", "259 Markdown files, 329,406 words (MkDocs). examples/ adds 102,720 words, not counted.", "Pin: release tag v0.35.0 (commit 4cc0dd4, 2026-12-07) or a commit hash."],
+   cleaning: "Moderate. 344 snippet includes pull text in at build time, most from Python source outside docs/. The API and command-line reference pages are generated at build. 602 admonitions, 79 tab blocks, 101 files with tables.",
+   questions: ["Single document: on a CUDA GPU with default settings, what does gpu_memory_utilization default to, and what is the default under estimate-based sizing? 1.0, and 0.92 (configuration/optimization.md).", "Several documents: what does the Expert Parallel Load Balancer do, and can it be used with LoRA adapters? It redistributes expert mappings across ranks (serving/expert_parallel_deployment.md); LoRA is not supported with EPLB (features/lora.md).", "Unanswerable: what does level 3 sleep discard? The docs define levels 1 and 2 only."],
+   routes: [["Existing question sets",0],["Mined real questions",0],["Generated from structure",15],["Drafted by a model, checked",30],["Gold core, written",20],["Unanswerable by construction",10]],
+   enterprise: "A platform team that runs model serving for other teams fields these questions. The docs moved between the v0.35.0 tag and HEAD four days later, so an answer needs a version and a citation.",
+   risk: "One publisher's repository: several sources have to be built from its parts, and the pinned version ages fast.",
+   reasons: ["155 to 310 minutes, known domain, no existing or mined questions.", "Latest release tag is four days old and HEAD has moved past it.", "Fast version churn, but one source.", "A wrong flag has a visible cost; the audience is specialist.", "vLLM is named in the second project."] },
+ { order: 2, name: "Kubernetes documentation, without generated reference", source: "github.com/kubernetes/website, content/en/docs/", result: "passed", gate: 0, rank: 2, words: 833740,
+   scores: ["medium","medium","high","medium","high"], minutes: "155 to 310",
+   summary: "Passed on a path-defined subset: 833,740 of 1,861,154 words.",
+   pitch: "Answer a cluster operator's questions for a stated Kubernetes version, where the right answer depends on the release in which a feature became alpha, beta or stable.",
+   licence: "CC BY 4.0", licenceUrl: "https://raw.githubusercontent.com/kubernetes/website/8a1d8004bb13cdff2193739d6fe8fb1eab850c71/LICENSE",
+   uses: [["Automated retrieval", GH], ["Storing copies", CC_STORE], ["Sending text to a model or embedding API", CC_API], ["Publishing short excerpts", "“produce, reproduce, and Share Adapted Material.” Condition: “If You Share the Licensed Material (including in modified form), You must:” (attribution). Reading: permitted with attribution."]],
+   obtain: ["Shallow sparse clone of content/en/docs succeeded 2026-12-11; HEAD 8a1d800 (2026-12-11). main documents v1.37.", "Full docs: 1,729 files, 1,861,154 words. Subset without generated API, kubectl, setup-tools and config-api reference and contributor pages: 1,224 files, 833,740 words (Hugo).", "Pin: a release branch (release-1.34 to release-1.36 exist) plus a commit hash."],
+   cleaning: "Substantial. Hugo shortcodes carry meaning: 879 glossary tooltips, 357 feature-state markers, 335 code samples stored outside the docs directory, 219 version calculations. 491 feature-gate files hold stages and versions as structured front matter.",
+   questions: ["Single document: if a Pod's restartPolicy is Never, what must each container's resize policy be? NotRequired for all resources (tasks/configure-pod-container/resize-container-resources.md).", "Several documents: from which version is in-place Pod resize stable, and what happens to a resize that would change the QoS class? Stable from 1.35 (feature-gates/InPlacePodVerticalScaling.md); rejected by admission (concepts/workloads/pods/pod-qos.md).", "Unanswerable: in which version was the InPlacePodVerticalScaling feature gate removed? Its file lists no end version."],
+   routes: [["Existing question sets",0],["Mined real questions",15],["Generated from structure",15],["Drafted by a model, checked",15],["Gold core, written",20],["Unanswerable by construction",10]],
+   enterprise: "The site documents the current release and the previous four at once, the same feature appears on concept, task and reference pages, and what is true depends on the cluster's version.",
+   risk: "Models know core Kubernetes well, so the measurable gain sits in version-specific items and the test set must be weighted toward them.",
+   reasons: ["155 to 310 minutes, known domain, two cheap routes that still need checking.", "Concepts are old and well known; release details are recent.", "Parallel versions, overlapping page types, structured and prose sources.", "A wrong answer breaks an upgrade; the audience is specialist.", "Kubernetes is named in the second project."] },
+ { order: 3, name: "WixQA", source: "huggingface.co/datasets/Wix/WixQA", result: "failed", gate: 3, rank: null, words: 2300000,
+   summary: "Failed gate 3. About 2.3M words, estimated from the first 4 MB (473 articles, mean 368 words, times 6,221 articles). No field-defined subset fits.",
+   evidence: ["Licence is fine. The dataset card says: “Released under the **MIT License**. Cite “Wix.com AI Research” when using the data.”", "It has 200 questions from real support tickets with expert answers and 200 distilled from support chats, each with the IDs of the articles that answer it. A 75-item test set from them would cost about 75 to 150 owner minutes.", "It fails under the researcher's rule that random sampling to fit the size range lowers the gate. It also sits outside the three domains the owner settled."],
+   evidenceUrl: "https://huggingface.co/datasets/Wix/WixQA/raw/d662dc42479c14e202eccd832f8c4b66a035c4cc/README.md" },
+ { order: 4, name: "GitLab handbook", source: "gitlab.com/gitlab-com/content-sites/handbook", result: "failed", gate: 1, rank: null, words: null,
+   summary: "Failed gate 1. GitLab's website terms forbid automated retrieval and reproduction unless a content licence permits it, and the repository's licence speaks only of “the GitLab Software”.",
+   evidence: ["Website terms, prohibited: “Using any process or device (automated or otherwise) to retrieve, index, “data mine”, “scrape”, or in any way reproduce the presentation of this website or its Content, unless otherwise permitted under applicable content licensing permissions.”", "The repository licence grants MIT terms under the heading “With regard to the GitLab Software:”. The site footer reads “© 2026 GitLab All Rights Reserved”.", "4,760 Markdown files. Worth one email to GitLab if the owner wants it."],
+   evidenceUrl: "https://handbook.gitlab.com/handbook/legal/policies/website-terms-of-use/" },
+ { order: 5, name: "OWASP application security set", source: "github.com/OWASP/ASVS, /CheatSheetSeries, /wstg", result: "passed", gate: 0, rank: 5, words: 674538,
+   scores: ["low","medium","high","high","low"], minutes: "155 to 310, upper half likely",
+   summary: "Passed all six gates. 674,538 words across three repositories.",
+   pitch: "Answer “what does the security standard require, how do I meet it, and how do I test it?” across OWASP's verification standard, cheat sheets and testing guide, citing the requirement number.",
+   licence: "CC BY-SA 4.0", licenceUrl: "https://raw.githubusercontent.com/OWASP/ASVS/55c2dab2cbfc9b80c8e838c114febf3b9dea733d/LICENSE.md",
+   uses: [["Automated retrieval", GH], ["Storing copies", CC_STORE], ["Sending text to a model or embedding API", CC_API], ["Publishing short excerpts", "“produce, reproduce, and Share Adapted Material.” Conditions: attribution, and “The Adapter's License You apply must be a Creative Commons license with the same License Elements, this version or later, or a BY-SA Compatible License.” Reading: permitted, and a published test set that adapts the text must be CC BY-SA 4.0."]],
+   obtain: ["Three shallow sparse clones succeeded 2026-12-11.", "Cheat sheets 352,018 words in 144 files; testing guide 258,109 in 184; ASVS 5.0 38,260; ASVS 4.0 26,151. ASVS 5.0 is also published as CSV, JSON and XML.", "Pin: ASVS tag v5.0.0_release (2025-05-30); WSTG tag v4.2 (2020-12-03) or a commit; cheat sheets by commit hash."],
+   cleaning: "Light. Clean Markdown with requirement tables. The instructive part is versions: ASVS 4.0 requirement 2.1.1 became 6.2.1 in 5.0 with different content.",
+   questions: ["Single document: what minimum Argon2id configuration does the Password Storage Cheat Sheet recommend? 19 MiB of memory, an iteration count of 2, 1 degree of parallelism.", "Several documents, with a version rule: what minimum password length does ASVS require, and what does the Authentication Cheat Sheet say about shorter passwords when MFA is off? At least 8, with 15 strongly recommended (ASVS 5.0.0 6.2.1; 4.0 said 12, the later version governs); shorter than 15 is considered weak without MFA.", "Unanswerable: what does ASVS 5.0 require at Level 4? The files name levels 1 to 3 only."],
+   routes: [["Existing question sets",0],["Mined real questions",0],["Generated from structure",20],["Drafted by a model, checked",25],["Gold core, written",20],["Unanswerable by construction",10]],
+   enterprise: "Compliance questions against a versioned standard, with an auditor asking which clause supports the answer.",
+   risk: "ShareAlike reaches the published test set. The cheat sheets are widely read, and the testing guide's last tagged release is from 2020.",
+   reasons: ["Unfamiliar domain, so writing and reviewing land at the top of their ranges.", "ASVS 5.0 (May 2025) renumbered and changed requirements; the rest is older.", "Three sources that reference each other, two versions of the standard.", "One sentence explains it, and a wrong answer is a security hole.", "No link to the second project."] },
+ { order: 6, name: "Hugging Face Transformers documentation", source: "github.com/huggingface/transformers, docs/source/en/", result: "passed", gate: 0, rank: 4, words: 646972,
+   scores: ["medium","medium","medium","medium","medium"], minutes: "155 to 310",
+   summary: "Passed all six gates.",
+   pitch: "Answer a practitioner's questions about loading, quantising, fine-tuning and serving models with Transformers v5 from its guides and model pages.",
+   licence: "Apache-2.0", licenceUrl: "https://raw.githubusercontent.com/huggingface/transformers/228fb4590c2bb124b01671631881fe1e2b120884/LICENSE", uses: AP_USES,
+   obtain: ["Shallow sparse clone of docs/source/en succeeded 2026-12-11; HEAD 228fb45 (2026-12-11).", "816 Markdown files, 646,972 words; model_doc/ is 384,031 of them in 586 files. Roughly 80,000 words are repeated licence notices (estimate).", "Pin: release tags; v5.27.1 (2026-12-11), v5.0.0 (2026-01-26)."],
+   cleaning: "Moderate. 3,842 autodoc directives stand in for API reference text that lives in Python docstrings. 586 model pages share one template.",
+   questions: ["Single document: what is the default address of the server started by transformers serve? http://localhost:8000 (serve-cli/serving.md).", "Several documents: under FSDP with QLoRA, what does Trainer adjust, and which bitsandbytes feature saves a further 0.4 bits per parameter? The mixed precision policy (peft.md); nested quantization (quantization/bitsandbytes.md).", "Unanswerable: which port does transformers serve use for gRPC? The docs never mention gRPC."],
+   routes: [["Existing question sets",0],["Mined real questions",5],["Generated from structure",0],["Drafted by a model, checked",40],["Gold core, written",20],["Unanswerable by construction",10]],
+   enterprise: "A team supporting data scientists answers “how do I do X in the version we run”, and v5.0.0 in January 2026 made older answers wrong.",
+   risk: "Parameter defaults are answered in docstrings, which the Markdown lacks.",
+   reasons: ["155 to 310 minutes, known domain.", "A famous library, but the v5 line is from 2026.", "One source; near-duplicate pages and version change are realistic.", "Neither especially easy nor hard to explain.", "Fine-tuning is in scope, but the brief names PyTorch, not Transformers."] },
+ { order: 7, name: "OpenAI API documentation", source: "developers.openai.com/api/docs", result: "failed", gate: 1, rank: null, words: null,
+   summary: "Failed gate 1. OpenAI's Terms of Use forbid copying its services, which include its websites, and extracting data programmatically.",
+   evidence: ["The terms (effective 2026-01-01) “apply to your use of ChatGPT, DALL·E, and OpenAI’s other services for individuals, along with any associated software applications and websites (all together, “Services”)”.", "You may not “Modify, copy, lease, sell or distribute any of our Services.” or “Automatically or programmatically extract data or Output (defined below).”", "Scripted requests succeed and the site publishes Markdown versions of its pages, but no licence granting storage or republication was found."],
+   evidenceUrl: "https://openai.com/policies/row-terms-of-use/" },
+ { order: 8, name: "MTRAG Cloud corpus", source: "github.com/IBM/mt-rag-benchmark", result: "failed", gate: 3, rank: null, words: null,
+   summary: "Failed gate 3. 57,638 documents in an 18.8 MB compressed file; several times 1M words at any plausible document length (inference from the count, not downloaded).",
+   evidence: ["IBM Cloud technical documentation with human-written multi-turn conversations. The document count is from the repository's README table."],
+   evidenceUrl: "https://raw.githubusercontent.com/IBM/mt-rag-benchmark/e0970de1b1207c2a9506adf238e6e1a22037e38a/README.md" },
+ { order: 9, name: "Docker documentation", source: "github.com/docker/docs, content/", result: "passed", gate: 0, rank: 3, words: 958139,
+   scores: ["medium","medium","high","medium","medium"], minutes: "155 to 310",
+   summary: "Passed all six gates. At the top of the size range.",
+   pitch: "Answer a developer's questions across Docker's product manuals, where products overlap, answers differ by product, and each product keeps its own release notes.",
+   licence: "Apache-2.0", licenceUrl: "https://raw.githubusercontent.com/docker/docs/764450fe7b04854bbeb9d3e154cb0b3045e67c6a/LICENSE", uses: AP_USES,
+   obtain: ["Shallow sparse clone of content/ succeeded 2026-12-11; HEAD 764450f (2026-12-11).", "1,012 Markdown files, 958,139 words (Hugo). manuals/ is 915,915: engine 242,251, desktop 182,573, ai 153,146, build 83,567.", "Pin: a commit hash."],
+   cleaning: "Moderate. Tabs carry conditions: the Model Runner base URL for containers differs between the Docker Desktop and Docker Engine tabs. 420 tab shortcodes; release dates and feature availability come from data files outside content/.",
+   questions: ["Single document: with Docker Engine rather than Docker Desktop, at what base URL do containers reach Docker Model Runner? http://172.17.0.1:12434 (manuals/ai/model-runner/api-reference.md).", "Several documents: which engine does Docker Model Runner use by default, what does its vLLM engine require, and where do host processes reach the API over TCP? llama.cpp; NVIDIA GPUs on Linux x86_64 or Windows with WSL2 (_index.md); http://localhost:12434 (api-reference.md).", "Unanswerable: which FreeBSD release does Docker Model Runner support? No file under manuals/ai/ mentions FreeBSD."],
+   routes: [["Existing question sets",0],["Mined real questions",0],["Generated from structure",10],["Drafted by a model, checked",35],["Gold core, written",20],["Unanswerable by construction",10]],
+   enterprise: "A vendor's whole product documentation: several products, overlapping pages, answers that depend on product and edition, and release notes that supersede older statements.",
+   risk: "Much of engine/ and compose/ is long-established material that models already know; the newer sections were not dated.",
+   reasons: ["155 to 310 minutes, familiar domain, no mined or existing questions counted.", "A mix of well-known and recent material; the recent share is not measured.", "Many products, per-product release notes, condition-dependent answers.", "Easy to explain; the cost of a wrong answer is mild.", "Containers underlie the second project, but Docker is not named in it."] }
+];
+
+const LEVEL = { low: 1, medium: 2, high: 3 };
+const CRIT = ["1. Vouch cheaply", "2. Retrieval needed", "3. Mirrors a customer", "4. Enjoyable", "5. Second project"];
+const state = { sort: "order", dir: 1, open: new Set() };
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+document.querySelectorAll("select[data-crit]").forEach((s) => {
+  [["any", "Any"], ["2", "Medium or high"], ["3", "High only"]].forEach(([v, t]) => { const o = el("option", null, t); o.value = v; s.append(o); });
+  s.addEventListener("change", render);
+});
+$("#f-result").addEventListener("change", render);
+$("#reset").addEventListener("click", () => { document.querySelectorAll(".filters select").forEach((s) => { s.selectedIndex = 0; }); render(); });
+document.querySelectorAll("th button").forEach((b) => b.addEventListener("click", () => {
+  const k = b.dataset.sort;
+  if (state.sort === k) state.dir = -state.dir; else { state.sort = k; state.dir = 1; }
+  render();
+}));
+
+function key(d, k) {
+  if (k[0] === "c" && k.length === 2) return d.scores ? LEVEL[d.scores[+k[1]]] : 0;
+  if (k === "rank") return d.rank == null ? 99 : d.rank;
+  if (k === "words") return d.words == null ? -1 : d.words;
+  if (k === "result") return d.result === "passed" ? 0 : d.gate;
+  return d[k];
+}
+function visible(d) {
+  const r = $("#f-result").value;
+  if (r === "passed" && d.result !== "passed") return false;
+  if (r === "failed" && d.result !== "failed") return false;
+  if (r === "g1" && d.gate !== 1) return false;
+  if (r === "g3" && d.gate !== 3) return false;
+  for (const s of document.querySelectorAll("select[data-crit]")) {
+    if (s.value === "any") continue;
+    if (!d.scores || LEVEL[d.scores[+s.dataset.crit]] < +s.value) return false;
+  }
+  return true;
+}
+function scoreCell(level) {
+  const td = el("td");
+  if (!level) { td.append(el("span", "na", "none")); return td; }
+  const w = el("span", "score"); const bars = el("span", "bars");
+  for (let i = 1; i <= 3; i++) bars.append(el("i", i <= LEVEL[level] ? "on" : ""));
+  w.append(bars, document.createTextNode(level)); td.append(w); return td;
+}
+function list(items, ordered) { const l = el(ordered ? "ol" : "ul"); items.forEach((t) => l.append(el("li", null, t))); return l; }
+function block(title, node, wide) { const s = el("section", wide ? "wide" : ""); s.append(el("h2", null, title), node); return s; }
+function detail(d) {
+  const box = el("div", "entry");
+  if (d.result === "failed") {
+    box.append(block("Why it failed", el("p", null, d.summary), true), block("Evidence, read 2026-12-11", list(d.evidence), true));
+    const a = el("a", null, d.evidenceUrl); a.href = d.evidenceUrl; const p = el("p"); p.append("Source: ", a); box.append(block("Source", p, true));
+    return box;
+  }
+  box.append(block("Pitch", el("p", null, d.pitch), true));
+  const lt = el("table"); const lb = el("tbody");
+  d.uses.forEach(([u, c]) => { const tr = el("tr"); tr.append(el("th", null, u), el("td", null, c)); lb.append(tr); }); lt.append(lb);
+  const lw = el("div"); const lp = el("p"); const la = el("a", null, d.licenceUrl); la.href = d.licenceUrl; lp.append(d.licence + ", read 2026-12-11: ", la); lw.append(lp, lt);
+  box.append(block("Licence against the four uses", lw, true));
+  box.append(block("Obtaining, size and pin", list(d.obtain)));
+  box.append(block("Cleaning", el("p", null, d.cleaning)));
+  box.append(block("Example questions", list(d.questions, true), true));
+  const rt = el("table"); const rb = el("tbody");
+  d.routes.forEach(([r, n]) => { const tr = el("tr"); const c = el("td", "num", String(n)); tr.append(el("th", null, r), c); rb.append(tr); });
+  const tot = el("tr"); tot.append(el("th", null, "Owner minutes for 75 items"), el("td", "num", d.minutes)); rb.append(tot); rt.append(rb);
+  box.append(block("Routes to 75 items", rt));
+  const sc = el("ul"); d.scores.forEach((s, i) => sc.append(el("li", null, CRIT[i] + ": " + s + ". " + d.reasons[i])));
+  box.append(block("Scores", sc));
+  box.append(block("Why an enterprise AI team would recognise it", el("p", null, d.enterprise)));
+  box.append(block("Main risk", el("p", null, d.risk)));
+  return box;
+}
+function toggle(d) { if (state.open.has(d.order)) state.open.delete(d.order); else state.open.add(d.order); render(); }
+function render() {
+  const rows = DATA.filter(visible).sort((a, b) => {
+    const x = key(a, state.sort), y = key(b, state.sort);
+    return (x < y ? -1 : x > y ? 1 : a.order - b.order) * state.dir;
+  });
+  const body = $("#rows"); body.replaceChildren();
+  rows.forEach((d) => {
+    const tr = el("tr", "row"); tr.tabIndex = 0; tr.setAttribute("aria-expanded", state.open.has(d.order));
+    const nameTd = el("td"); nameTd.append(el("div", "name", d.name), el("div", "src", d.source));
+    const res = el("td"); res.append(el("span", "pill " + (d.result === "passed" ? "pass" : "fail"), d.result === "passed" ? "Passed" : "Failed gate " + d.gate));
+    tr.append(el("td", null, String(d.order)), nameTd, res, el("td", "num", d.rank == null ? "" : String(d.rank)),
+      el("td", "num", d.words == null ? "not measured" : (d.result === "failed" ? "about " : "") + d.words.toLocaleString("en-US")));
+    for (let i = 0; i < 5; i++) tr.append(scoreCell(d.scores && d.scores[i]));
+    tr.addEventListener("click", () => toggle(d));
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(d); } });
+    body.append(tr);
+    if (state.open.has(d.order)) { const dr = el("tr", "detail"); const td = el("td"); td.colSpan = 10; td.append(detail(d)); dr.append(td); body.append(dr); }
+  });
+  $("#count").textContent = rows.length + " of " + DATA.length + " candidates shown";
+  document.querySelectorAll("th button").forEach((b) => {
+    if (b.dataset.sort === state.sort) b.setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending"); else b.removeAttribute("aria-sort");
+  });
+}
+state.open.add(1);
+render();
+</script>
+</body>
+</html>
